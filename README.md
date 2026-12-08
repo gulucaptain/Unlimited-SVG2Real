@@ -25,6 +25,16 @@ Visible paths guide shape and occlusion. An optional caption guides materials an
 - **Four abstraction levels.** Choose the representation that best describes your input, from an original trace to a sparse silhouette.
 - **Caption-guided appearance.** Keep the SVG fixed and add a scene description to guide materials and lighting.
 
+## TODO
+
+- [x] Release the training and inference code
+- [x] Release the [model weights](models/README.md)
+- [x] Publish the [technical report](assets/Unlimited-SVG2Real.pdf)
+- [x] Train the 512-resolution model
+- [ ] Scale up the training dataset
+- [ ] Release a higher-resolution model
+- [ ] Release a dedicated path-conditioned variant
+
 ## Quick start
 
 From the repository root on Linux with a BF16-capable NVIDIA GPU:
