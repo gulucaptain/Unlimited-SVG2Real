@@ -36,7 +36,27 @@ pip install torch==2.14.0 torchvision==0.29.0 --index-url https://download.pytor
 pip install -r requirements.txt
 ```
 
-项目模型托管在 [Hugging Face](https://huggingface.co/gulucaptain/Unlimited-SVG2Image)。首次运行会从 Hugging Face 下载论文权重；若已有 `models/unlimited-svg2real.pt`，则优先使用本地文件。也可用 `--checkpoint` 指定权重路径。首次运行所需的上游模型见[模型说明](models/README.md)。
+### 提前下载 FLUX.2 权重
+
+推理前，先缓存 [FLUX.2 Klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) 的流水线组件和 [FLUX.2 Klein Base 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-base-4B) 的 Transformer。
+
+```bash
+python - <<'PY'
+from huggingface_hub import snapshot_download
+
+snapshot_download(
+    "black-forest-labs/FLUX.2-klein-4B",
+    allow_patterns=["model_index.json", "scheduler/*", "text_encoder/*", "tokenizer/*", "vae/*"],
+)
+snapshot_download("black-forest-labs/FLUX.2-klein-base-4B", allow_patterns="transformer/*")
+PY
+```
+
+Diffusers 从 Hugging Face Hub 缓存读取这些文件，通常位于 `~/.cache/huggingface/hub`。如通过 `HF_HUB_CACHE` 指定目录，下载和推理时使用同一个值。
+
+### 运行推理
+
+CLI 会优先读取本地的 `models/unlimited-svg2real.pt`，否则在首次运行时从 Hugging Face 下载 [Unlimited-SVG2Real 项目权重](https://huggingface.co/gulucaptain/Unlimited-SVG2Image)。也可用 `--checkpoint` 指定项目权重路径。详情见[模型说明](models/README.md)。
 
 ```bash
 python -m svg2real.infer examples/snowy_cabin_flat.svg \

@@ -10,7 +10,7 @@ Project model repository: [gulucaptain/Unlimited-SVG2Image](https://huggingface.
 | Paper checkpoint | Step 3,000, trained in aspect-ratio buckets of approximately 512² pixels |
 | Sampling | 28 Euler steps, guidance 4, seed 0 for the displayed examples |
 
-The inference loader reads a PyTorch dictionary containing `config`, `lora`, `gbuf_enc` and `level_emb`. The backbone and text encoder are downloaded through Diffusers. The first load requires access to the two model repositories or locally cached snapshots.
+The inference loader reads a PyTorch dictionary containing `config`, `lora`, `gbuf_enc` and `level_emb`. Diffusers loads the FLUX.2 components from the Hugging Face Hub cache. Follow the [FLUX.2 download instructions](../README.md#download-the-flux2-weights) to populate the cache before inference.
 
 To export the learned tensors from a trusted training checkpoint, run this from the repository root:
 

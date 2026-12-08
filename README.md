@@ -36,7 +36,27 @@ pip install torch==2.14.0 torchvision==0.29.0 --index-url https://download.pytor
 pip install -r requirements.txt
 ```
 
-Find the project model on [Hugging Face](https://huggingface.co/gulucaptain/Unlimited-SVG2Image). On first use the CLI downloads the paper checkpoint from the Hub, unless a local export exists at `models/unlimited-svg2real.pt`. The command renders the included [cabin SVG](examples/snowy_cabin_flat.svg). See the [model notes](models/README.md) for the checkpoint format and backbone dependencies.
+### Download the FLUX.2 weights
+
+Before running inference, cache the pipeline components from [FLUX.2 Klein 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-4B) and the transformer from [FLUX.2 Klein Base 4B](https://huggingface.co/black-forest-labs/FLUX.2-klein-base-4B).
+
+```bash
+python - <<'PY'
+from huggingface_hub import snapshot_download
+
+snapshot_download(
+    "black-forest-labs/FLUX.2-klein-4B",
+    allow_patterns=["model_index.json", "scheduler/*", "text_encoder/*", "tokenizer/*", "vae/*"],
+)
+snapshot_download("black-forest-labs/FLUX.2-klein-base-4B", allow_patterns="transformer/*")
+PY
+```
+
+Diffusers reads these files from the Hugging Face Hub cache, typically `~/.cache/huggingface/hub`. If you set `HF_HUB_CACHE` to a custom directory, use the same value when downloading and running inference.
+
+### Run inference
+
+The CLI loads the separate [Unlimited-SVG2Real checkpoint](https://huggingface.co/gulucaptain/Unlimited-SVG2Image) from `models/unlimited-svg2real.pt` if present, or downloads it from the Hub on first use. The command below renders the included [cabin SVG](examples/snowy_cabin_flat.svg). See the [model notes](models/README.md) for checkpoint details.
 
 ```bash
 python -m svg2real.infer examples/snowy_cabin_flat.svg \
