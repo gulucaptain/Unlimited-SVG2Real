@@ -13,7 +13,11 @@ Visible paths guide shape and occlusion. An optional caption guides materials an
 
 <p align="center"><a href="assets/hero-row.png"><img src="assets/hero-row.png" width="840" alt="SVG and generated photograph pairs: macaws, mountain stream, snowy cabin"></a></p>
 
-<p align="center"><sub>Each pair shows the input SVG on the left and the generated image on the right. The macaws and stream use eight-color traces. The cabin includes a scene caption. View the <a href="assets/">examples from the 512 setting</a>.</sub></p>
+<p align="center"><a href="assets/hero-row-sparse.png"><img src="assets/hero-row-sparse.png" width="840" alt="Eight-color SVG and generated photograph pairs: coastal lighthouse, propeller aircraft, window with flowers"></a></p>
+
+<p align="center"><a href="assets/hero-row-captioned.png"><img src="assets/hero-row-captioned.png" width="840" alt="SVG and caption-guided photograph pairs: living room, fruit still life, city skyline at night"></a></p>
+
+<p align="center"><sub>Each pair shows the input SVG on the left and the generated image on the right. The macaws, stream and middle row use eight-color traces. The cabin and bottom row use scene captions. View the <a href="assets/">examples from the 512 setting</a>.</sub></p>
 
 ## What the model can do
 

@@ -13,6 +13,10 @@
 
 <p align="center"><a href="assets/hero-row.png"><img src="assets/hero-row.png" width="840" alt="SVG and generated photograph pairs: macaws, mountain stream, snowy cabin"></a></p>
 
+<p align="center"><a href="assets/hero-row-sparse.png"><img src="assets/hero-row-sparse.png" width="840" alt="Eight-color SVG and generated photograph pairs: coastal lighthouse, propeller aircraft, window with flowers"></a></p>
+
+<p align="center"><a href="assets/hero-row-captioned.png"><img src="assets/hero-row-captioned.png" width="840" alt="SVG and caption-guided photograph pairs: living room, fruit still life, city skyline at night"></a></p>
+
 <p align="center"><sub>每组左侧为输入 SVG，右侧为模型生成结果。鹦鹉和溪流使用八色描图，小屋使用额外的场景描述。 查看 <a href="assets/">512 设置下的案例</a>。</sub></p>
 
 ## 从矢量图生成照片
