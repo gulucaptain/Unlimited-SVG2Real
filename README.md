@@ -1,2 +1,86 @@
-# Unlimited-SVG2Image
-Unlimited-SVG2Image
+<h1 align="center">Unlimited-SVG2Real: Path-Conditioned Flow Matching for Photo Synthesis</h1>
+
+<p align="center">
+  <a href="README.md"><img alt="English" src="https://img.shields.io/badge/lang-English-blue"></a>
+  <a href="README_zh.md"><img alt="简体中文" src="https://img.shields.io/badge/lang-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-lightgrey"></a>
+  &nbsp;
+  <a href="assets/Unlimited-SVG2Real.pdf"><img alt="Paper PDF" src="https://img.shields.io/badge/paper-PDF-b31b1b"></a>
+  <a href="https://huggingface.co/gulucaptain/Unlimited-SVG2Image"><img alt="Hugging Face · gulucaptain/Unlimited-SVG2Image" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-gulucaptain%2FUnlimited--SVG2Image-yellow"></a>
+</p>
+
+<p align="center"><b>Turn an SVG drawing into a photograph while keeping its composition.</b><br>
+Visible paths guide shape and occlusion. An optional caption guides materials and lighting.</p>
+
+<p align="center"><a href="assets/hero-row.png"><img src="assets/hero-row.png" width="720" alt="SVG and generated photograph pairs: macaws, mountain stream, snowy cabin"></a></p>
+
+<p align="center"><sub>Each pair shows the input SVG on the left and the generated image on the right. The macaws and stream use eight-color traces. The cabin includes a scene caption. View the <a href="assets/">examples from the 512 setting</a>.</sub></p>
+
+## What the model can do
+
+- **Path-guided synthesis.** Visible path colors, areas, draw order and boundaries guide where the model adds photographic detail.
+- **Four abstraction levels.** Choose the representation that best describes your input, from an original trace to a sparse silhouette.
+- **Caption-guided appearance.** Keep the SVG fixed and add a scene description to guide materials and lighting.
+
+## Quick start
+
+From the repository root on Linux with a BF16-capable NVIDIA GPU:
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install torch==2.14.0 torchvision==0.29.0 --index-url https://download.pytorch.org/whl/cu126
+pip install -r requirements.txt
+```
+
+Find the project model on [Hugging Face](https://huggingface.co/gulucaptain/Unlimited-SVG2Image). On first use the CLI downloads the paper checkpoint from the Hub, unless a local export exists at `models/unlimited-svg2real.pt`. The command renders the included [cabin SVG](examples/snowy_cabin_flat.svg). See the [model notes](models/README.md) for the checkpoint format and backbone dependencies.
+
+```bash
+python -m svg2real.infer examples/snowy_cabin_flat.svg \
+  --level pruned-trace --seed 0 \
+  --caption "a wooden cabin in the snow at dusk with warm lit windows and pine trees" \
+  --output outputs/cabin.png
+```
+
+Use `--checkpoint PATH` for a different checkpoint location. Omitting `--caption` uses the fixed photographic instruction. Output dimensions use the nearest trained aspect-ratio bucket. On the paper’s 24-image complexity probe, generation took a median of 7.2 s per image with peak allocated memory of 16.3 GiB on a shared H200.
+
+## Choosing a drawing level
+
+The level selects a learned embedding. It leaves the input SVG intact.
+
+| CLI value | Input represented during training |
+| --- | --- |
+| `original-trace` | Original Unlimited-SVG trace of a photograph |
+| `pruned-trace` | Small paths removed, 64-color palette budget. Used for the cabin example. |
+| `merged-regions` | Adjacent regions merged and retraced, 16-color palette |
+| `sparse-silhouettes` | Smoothed silhouettes, eight-color palette |
+
+## How it works
+
+A frozen VAE encodes the rendered drawing. A second encoder assigns each visible path a descriptor based on its mean color, visible area and draw order. It combines these descriptors with RGB, boundaries and layer order, then adds its features to the raster reference grid. A LoRA-adapted FLUX.2 Klein Base transformer predicts the flow of noisy photograph tokens while attending to this clean reference.
+
+Photo-derived drawings often preserve large shapes while leaving feather patterns, stone textures and lighting open to interpretation. A caption can guide materials and lighting in flat illustrations. Small faces and lettering can drift, and logos sometimes retain their illustration style.
+
+## Train on your own pairs
+
+Install the additional dependencies with `pip install -r requirements-train.txt`. Place aligned `NAME.jpg` and `NAME.svg` files in one directory, with an optional `NAME.txt` caption. Each SVG must share its photograph’s coordinate frame. The preparation command builds the three simplified drawings and a deterministic photo-level train/validation/test index.
+
+```bash
+export SVG2REAL_DATA="$PWD/data"
+python -m svg2real.prepare /path/to/aligned-pairs
+torchrun --nproc_per_node=4 -m svg2real.train --out runs/path-conditioned \
+  --batch 48 --res 512 --steps 3000 --lr 2e-4 --lr-new 5e-4 --keep-every 3000
+```
+
+The command uses the paper’s global batch of 192. Adjust per-GPU batch size and `--accum` to fit your hardware. The trainer writes `last.pt` for resuming with `--resume` and validates on available held-out pairs. The paper reports separate monitoring on 12 fixed photographs. The training image collection is not bundled.
+
+## Citation
+
+```bibtex
+@misc{unlimitedsvg2real2026,
+  title  = {Unlimited-SVG2Real: Path-Conditioned Flow Matching for Photo Synthesis},
+  author = {{Unlimited-SVG2Real Team}},
+  year   = {2026}
+}
+```
+
+The photo-to-vector stage uses [Baidu Unlimited-SVG](https://github.com/baidu/Unlimited-SVG). For image-to-SVG workflows in ComfyUI, see [ComfyUI-Unlimited-SVG](https://github.com/gulucaptain/ComfyUI-Unlimited-SVG).

@@ -1,0 +1,6 @@
+-r requirements.txt
+opencv-python-headless
+scikit-image
+pandas
+pyarrow
+lpips==0.1.4
