@@ -11,7 +11,7 @@
 <p align="center"><b>Turn an SVG drawing into a photograph while keeping its composition.</b><br>
 Visible paths guide shape and occlusion. An optional caption guides materials and lighting.</p>
 
-<p align="center"><a href="assets/hero-row.png"><img src="assets/hero-row.png" width="720" alt="SVG and generated photograph pairs: macaws, mountain stream, snowy cabin"></a></p>
+<p align="center"><a href="assets/hero-row.png"><img src="assets/hero-row.png" width="840" alt="SVG and generated photograph pairs: macaws, mountain stream, snowy cabin"></a></p>
 
 <p align="center"><sub>Each pair shows the input SVG on the left and the generated image on the right. The macaws and stream use eight-color traces. The cabin includes a scene caption. View the <a href="assets/">examples from the 512 setting</a>.</sub></p>
 
