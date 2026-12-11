@@ -21,7 +21,7 @@ Visible paths guide shape and occlusion. An optional caption guides materials an
 
 ## News
 
-- **2026-12-11**: Released **B1024**, a high-resolution checkpoint that generates images of about 1024² pixels. It continues B512's training for 5,000 steps, with 70% of training images at about 1024² and 30% at about 512². Download [`B1024/ckpt_005000.pt`](https://huggingface.co/gulucaptain/Unlimited-SVG2Real/blob/main/B1024/ckpt_005000.pt) and see [Generate at about 1024²](#generate-at-about-1024²).
+- **2026-12-11**: Released **B1024**, a high-resolution checkpoint that generates images of about 1024² pixels. It continues B512's training for 5,000 steps, with 70% of training images at about 1024² and 30% at about 512². Download [`B1024/ckpt_005000.pt`](https://huggingface.co/gulucaptain/Unlimited-SVG2Real/blob/main/B1024/ckpt_005000.pt) and see [Generate at about 1024²](#generate-at-about-1024).
 - **2026-12-08**: Released **B512**, the 512² checkpoint used in the technical report.
 
 ## What the model can do
