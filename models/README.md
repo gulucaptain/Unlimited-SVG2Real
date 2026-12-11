@@ -1,6 +1,6 @@
 # Unlimited-SVG2Real checkpoint
 
-Project model repository: [gulucaptain/Unlimited-SVG2Image](https://huggingface.co/gulucaptain/Unlimited-SVG2Image). The CLI fetches `B512/ckpt_003000.pt` (1.18 GB) from revision `e50c48dbd21ddf397ccdda724808b520f2cc38e1`. Its SHA-256 is `d04eaefb2209bbe4c49b5e9f38b4c3b6ebfdec65e47fd7738ddab3ac193a95b3`. The published training checkpoint can be loaded directly. To use a compatible checkpoint locally, place it at `models/unlimited-svg2real.pt` or pass its local path with `--checkpoint`.
+Project model repository: [gulucaptain/Unlimited-SVG2Real](https://huggingface.co/gulucaptain/Unlimited-SVG2Real). It holds two checkpoints: `B512/ckpt_003000.pt` for about 512² output and [`B1024/ckpt_005000.pt`](https://huggingface.co/gulucaptain/Unlimited-SVG2Real/blob/main/B1024/ckpt_005000.pt) (1.58 GB) for about 1024² output. The CLI fetches `B512/ckpt_003000.pt` (1.18 GB) from revision `e50c48dbd21ddf397ccdda724808b520f2cc38e1`. Its SHA-256 is `d04eaefb2209bbe4c49b5e9f38b4c3b6ebfdec65e47fd7738ddab3ac193a95b3`. The published training checkpoint can be loaded directly. To use a compatible checkpoint locally, place it at `models/unlimited-svg2real.pt` or pass its local path with `--checkpoint`.
 
 | Component | Configuration |
 | --- | --- |

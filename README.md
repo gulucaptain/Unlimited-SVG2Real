@@ -5,7 +5,7 @@
   <a href="README_zh.md"><img alt="简体中文" src="https://img.shields.io/badge/lang-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-lightgrey"></a>
   &nbsp;
   <a href="assets/Unlimited-SVG2Real.pdf"><img alt="Paper PDF" src="https://img.shields.io/badge/paper-PDF-b31b1b"></a>
-  <a href="https://huggingface.co/gulucaptain/Unlimited-SVG2Image"><img alt="Hugging Face · gulucaptain/Unlimited-SVG2Image" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-gulucaptain%2FUnlimited--SVG2Image-yellow"></a>
+  <a href="https://huggingface.co/gulucaptain/Unlimited-SVG2Real"><img alt="Hugging Face · gulucaptain/Unlimited-SVG2Real" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-gulucaptain%2FUnlimited--SVG2Real-yellow"></a>
 </p>
 
 <p align="center"><b>Turn an SVG drawing into a photograph while keeping its composition.</b><br>
@@ -18,6 +18,11 @@ Visible paths guide shape and occlusion. An optional caption guides materials an
 <p align="center"><a href="assets/hero-row-captioned.png"><img src="assets/hero-row-captioned.png" width="840" alt="SVG and caption-guided photograph pairs: living room, fruit still life, city skyline at night"></a></p>
 
 <p align="center"><sub>Each pair shows the input SVG on the left and the generated image on the right. The macaws, stream and middle row use eight-color traces. The cabin and bottom row use scene captions. View the <a href="assets/">examples from the 512 setting</a>.</sub></p>
+
+## News
+
+- **2026-12-11**: Released **B1024**, a high-resolution checkpoint that generates images of about 1024² pixels. It continues B512's training for 5,000 steps, with 70% of training images at about 1024² and 30% at about 512². Download [`B1024/ckpt_005000.pt`](https://huggingface.co/gulucaptain/Unlimited-SVG2Real/blob/main/B1024/ckpt_005000.pt) and see [Generate at about 1024²](#generate-at-about-1024²).
+- **2026-12-08**: Released **B512**, the 512² checkpoint used in the technical report.
 
 ## What the model can do
 
@@ -32,7 +37,7 @@ Visible paths guide shape and occlusion. An optional caption guides materials an
 - [x] Publish the [technical report](assets/Unlimited-SVG2Real.pdf)
 - [x] Train the 512-resolution model
 - [ ] Scale up the training dataset
-- [ ] Release a higher-resolution model
+- [x] Release a higher-resolution model ([B1024](https://huggingface.co/gulucaptain/Unlimited-SVG2Real/blob/main/B1024/ckpt_005000.pt), about 1024²)
 - [ ] Release a dedicated path-conditioned variant
 
 ## Quick start
@@ -66,7 +71,7 @@ Diffusers reads these files from the Hugging Face Hub cache, typically `~/.cache
 
 ### Run inference
 
-The CLI loads the separate [Unlimited-SVG2Real checkpoint](https://huggingface.co/gulucaptain/Unlimited-SVG2Image) from `models/unlimited-svg2real.pt` if present, or downloads it from the Hub on first use. The command below renders the included [cabin SVG](examples/snowy_cabin_flat.svg). See the [model notes](models/README.md) for checkpoint details.
+The CLI loads the separate [Unlimited-SVG2Real checkpoint](https://huggingface.co/gulucaptain/Unlimited-SVG2Real) from `models/unlimited-svg2real.pt` if present, or downloads it from the Hub on first use. The command below renders the included [cabin SVG](examples/snowy_cabin_flat.svg). See the [model notes](models/README.md) for checkpoint details.
 
 ```bash
 python -m svg2real.infer examples/snowy_cabin_flat.svg \
@@ -76,6 +81,44 @@ python -m svg2real.infer examples/snowy_cabin_flat.svg \
 ```
 
 Use `--checkpoint PATH` for a different checkpoint location. Omitting `--caption` uses the fixed photographic instruction. Output dimensions use the nearest trained aspect-ratio bucket. On the paper’s 24-image complexity probe, generation took a median of 7.2 s per image with peak allocated memory of 16.3 GiB on a shared H200.
+
+### Generate at about 1024²
+
+The CLI uses the B512 checkpoint and renders at about 512². For about 1024², download B1024 and run the same steps from Python with a 1024 size bucket:
+
+```bash
+python - <<'PY'
+from pathlib import Path
+
+import torch
+from huggingface_hub import hf_hub_download
+
+from svg2real.common import INSTRUCTION, nearest_bucket, plan_crop, render_condition
+from svg2real.infer import LEVEL_NAMES
+from svg2real.model import SVG2Real
+from usvg_studio.svgio import parse, viewbox
+
+checkpoint = hf_hub_download("gulucaptain/Unlimited-SVG2Real", "B1024/ckpt_005000.pt")
+svg = Path("examples/snowy_cabin_flat.svg").read_text(encoding="utf-8")
+caption = "a wooden cabin in the snow at dusk with warm lit windows and pine trees"
+
+_, _, width, height = viewbox(parse(svg))
+w, h = nearest_bucket(width, height, 1024)
+model = SVG2Real.from_checkpoint(checkpoint)
+rgb, geometry = render_condition(svg, plan_crop(width, height, w, h), True)
+raster = torch.tensor(rgb, device="cuda").permute(2, 0, 1).float()[None] / 127.5 - 1
+buffer = {k: torch.tensor(v, device="cuda")[None] for k, v in geometry.items()}
+level = torch.tensor([LEVEL_NAMES.index("pruned-trace")], device="cuda")
+with torch.inference_mode(), torch.autocast("cuda", dtype=torch.bfloat16):
+    image = model.sample(raster, level, [f"{INSTRUCTION} {caption}"], buffer, steps=28, cfg=4, seed=0)[0]
+Path("outputs").mkdir(exist_ok=True)
+image.save("outputs/cabin_1024.png")
+PY
+```
+
+On an otherwise idle H200, B1024 at about 1024² took about 13 s per image and about 19 GiB of GPU memory. To use B1024 at about 512² instead, pass it to the CLI with `--checkpoint`.
+
+Compared with B512 on 128 held-out photographs, B1024 is as good or slightly better at about 512² and much less over-saturated. At about 1024² it is far sharper than B512, but it follows the drawing's edges and colors less closely and can add content that is not in the SVG. The [model card](https://huggingface.co/gulucaptain/Unlimited-SVG2Real) has the details.
 
 ## Choosing a drawing level
 

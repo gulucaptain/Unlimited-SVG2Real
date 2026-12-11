@@ -5,7 +5,7 @@
   <a href="README_zh.md"><img alt="简体中文" src="https://img.shields.io/badge/lang-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-blue"></a>
   &nbsp;
   <a href="assets/Unlimited-SVG2Real.pdf"><img alt="Paper PDF" src="https://img.shields.io/badge/paper-PDF-b31b1b"></a>
-  <a href="https://huggingface.co/gulucaptain/Unlimited-SVG2Image"><img alt="Hugging Face · gulucaptain/Unlimited-SVG2Image" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-gulucaptain%2FUnlimited--SVG2Image-yellow"></a>
+  <a href="https://huggingface.co/gulucaptain/Unlimited-SVG2Real"><img alt="Hugging Face · gulucaptain/Unlimited-SVG2Real" src="https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-gulucaptain%2FUnlimited--SVG2Real-yellow"></a>
 </p>
 
 <p align="center"><b>从 SVG 生成照片，保留画面构图。</b><br>
@@ -18,6 +18,11 @@
 <p align="center"><a href="assets/hero-row-captioned.png"><img src="assets/hero-row-captioned.png" width="840" alt="SVG and caption-guided photograph pairs: living room, fruit still life, city skyline at night"></a></p>
 
 <p align="center"><sub>每组左侧为输入 SVG，右侧为模型生成结果。鹦鹉和溪流使用八色描图，小屋使用额外的场景描述。 查看 <a href="assets/">512 设置下的案例</a>。</sub></p>
+
+## 更新
+
+- **2026-12-11**：发布 **B1024** 高分辨率权重，生成约 1024² 像素的图像。它在 B512 的基础上继续训练 5,000 步，70% 的训练图像为约 1024²，30% 为约 512²。下载 [`B1024/ckpt_005000.pt`](https://huggingface.co/gulucaptain/Unlimited-SVG2Real/blob/main/B1024/ckpt_005000.pt)，用法见[生成约 1024² 的图像](#生成约-1024²-的图像)。
+- **2026-12-08**：发布 **B512**，即技术报告中使用的 512² 权重。
 
 ## 从矢量图生成照片
 
@@ -56,7 +61,7 @@ Diffusers 从 Hugging Face Hub 缓存读取这些文件，通常位于 `~/.cache
 
 ### 运行推理
 
-CLI 会优先读取本地的 `models/unlimited-svg2real.pt`，否则在首次运行时从 Hugging Face 下载 [Unlimited-SVG2Real 项目权重](https://huggingface.co/gulucaptain/Unlimited-SVG2Image)。也可用 `--checkpoint` 指定项目权重路径。详情见[模型说明](models/README.md)。
+CLI 会优先读取本地的 `models/unlimited-svg2real.pt`，否则在首次运行时从 Hugging Face 下载 [Unlimited-SVG2Real 项目权重](https://huggingface.co/gulucaptain/Unlimited-SVG2Real)。也可用 `--checkpoint` 指定项目权重路径。详情见[模型说明](models/README.md)。
 
 ```bash
 python -m svg2real.infer examples/snowy_cabin_flat.svg \
@@ -64,6 +69,44 @@ python -m svg2real.infer examples/snowy_cabin_flat.svg \
   --caption "a wooden cabin in the snow at dusk with warm lit windows and pine trees" \
   --output outputs/cabin.png
 ```
+
+### 生成约 1024² 的图像
+
+CLI 使用 B512 权重，输出约 512²。要生成约 1024² 的图像，下载 B1024，并在 Python 中按 1024 尺寸分桶执行同样的步骤：
+
+```bash
+python - <<'PY'
+from pathlib import Path
+
+import torch
+from huggingface_hub import hf_hub_download
+
+from svg2real.common import INSTRUCTION, nearest_bucket, plan_crop, render_condition
+from svg2real.infer import LEVEL_NAMES
+from svg2real.model import SVG2Real
+from usvg_studio.svgio import parse, viewbox
+
+checkpoint = hf_hub_download("gulucaptain/Unlimited-SVG2Real", "B1024/ckpt_005000.pt")
+svg = Path("examples/snowy_cabin_flat.svg").read_text(encoding="utf-8")
+caption = "a wooden cabin in the snow at dusk with warm lit windows and pine trees"
+
+_, _, width, height = viewbox(parse(svg))
+w, h = nearest_bucket(width, height, 1024)
+model = SVG2Real.from_checkpoint(checkpoint)
+rgb, geometry = render_condition(svg, plan_crop(width, height, w, h), True)
+raster = torch.tensor(rgb, device="cuda").permute(2, 0, 1).float()[None] / 127.5 - 1
+buffer = {k: torch.tensor(v, device="cuda")[None] for k, v in geometry.items()}
+level = torch.tensor([LEVEL_NAMES.index("pruned-trace")], device="cuda")
+with torch.inference_mode(), torch.autocast("cuda", dtype=torch.bfloat16):
+    image = model.sample(raster, level, [f"{INSTRUCTION} {caption}"], buffer, steps=28, cfg=4, seed=0)[0]
+Path("outputs").mkdir(exist_ok=True)
+image.save("outputs/cabin_1024.png")
+PY
+```
+
+在空闲的 H200 上，B1024 生成约 1024² 的图像每张约 13 秒，显存约 19 GiB。也可以用 `--checkpoint` 把 B1024 传给 CLI，在约 512² 下使用。
+
+在 128 张未参与训练的照片上与 B512 对比：约 512² 时，B1024 持平或略好，颜色过艳的问题明显减轻；约 1024² 时，B1024 远比 B512 清晰，但对 SVG 边缘和颜色的跟随弱一些，可能补出 SVG 中没有的内容。详见[模型卡](https://huggingface.co/gulucaptain/Unlimited-SVG2Real)。
 
 ## 选择输入的抽象程度
 
